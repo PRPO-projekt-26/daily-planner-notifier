@@ -10,8 +10,9 @@ Notification microservice for Daily Planner: generates and emails daily planner 
 
 ## Modules
 - `notifier-cdi`: CDI module placeholder for future domain/use-case logic
-- `notifier-rest`: REST layer, OpenAPI contract generation, and health endpoint
+- `notifier-rest`: REST layer, OpenAPI contract generation
 
 ## Build
 ```bash
 mvn -B clean verify
+```
