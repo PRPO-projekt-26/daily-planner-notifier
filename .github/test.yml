@@ -1,0 +1,42 @@
+name: Test
+
+# When the workflow runs
+on: 
+    # Run on every push to main, ...after a pull request is merged
+    push:
+        branches: [main]
+    
+    # Run on every pull request, when it's opened or gets new commits
+    pull_request:
+
+permissions:
+    contents: read          # read the repository code
+    checks: write           # publish test results as a check
+    pull-requests: write    # comment the results on the pull request
+
+jobs:
+    tests:
+        runs-on: ubuntu-latest
+        steps:
+            # Download the repository code
+            - uses: actions/checkout@v4
+
+            # Install Java and cache Maven dependencies
+            - uses: actions/setup-java@v4
+              with:
+                    distribution: temurin
+                    java-version: 25
+                    cache: maven
+            
+            # Build the project and run the tests
+            - name: Run tests
+              run: mvn -B verify
+
+
+            # Publish results even if the tests fail
+            - name: Upload test results
+              if: always()
+              uses: EnricoMi/publish-unit-test-result-action@v2
+              with:
+                    files: "**/target/surefire-reports/*.xml"
+                

@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: "Notifier API"
+  version: "1.0.0"
+servers:
+  - url: "http://localhost:8080/api/v1"
+
+tags:
+  - name: "Notifier"
+    description: "Notifier management"
+  
+paths:
+  /notifier/ping:
+    get:
+      summary: Skeleton endpoint placeholder
+      operationId: ping
+      responses:
+        '200':
+          description: OK
