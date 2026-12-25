@@ -1,12 +1,15 @@
-
 openapi: "3.0.3"
 info:
   title: "Daily Planner Notifier API"
-  description: "Generates daily summaries and emails them to users."
+  description: "Generates daily summary for each user and emails them."
   version: "1.0.0"
+servers:
+  - url: "http://localhost:8081/api/v1" # need's diffrent port than planner, when running simultaneously on localhost
+    
+    
 
 tags:
-  - name: "Summaries"
+  - name: "Summary"
     description: "Daily summary preview and delivery"
 
 
@@ -22,7 +25,6 @@ security:
 
 
 
-
 paths:
 
   /api/v1/users/{userId}/summary:
@@ -33,7 +35,7 @@ paths:
       - $ref: '#/components/parameters/Date'
     get:          # it serves only as preview of what the email would contain, no email is sent!.. for testing purposes
       tags:
-        - "Summaries"
+        - "Summary"
       summary: "Creates a daily summary without sending it"
       description: "Generates a daily summary for the given user and date, but does not send it. Returns the summary in the response."
       operationId: "getDailySummary"
@@ -46,22 +48,10 @@ paths:
                 $ref: '#/components/schemas/DailySummary'
         '401':                               # unauthorized response, e.g. missing or invalid service key
           description: "Missing or invalid service key"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':                                # user not found response
           description: "User not found"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '502':                              # upstream service error response, e.g. source microservice unavailable or returned an error
           description: "Source microservice unavailable or returned an error"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
 
 
 
@@ -73,7 +63,7 @@ paths:
       - $ref: '#/components/parameters/Date'
     post:
       tags:
-        - "Summaries"
+        - "Summary"
       summary: "Generate and email the summary now"
       description: "Generates a daily summary for the given user and date, and emails it."
       operationId: "sendDailySummary"
@@ -86,22 +76,10 @@ paths:
                 $ref: '#/components/schemas/DailySummary'
         '401':                    # unauthorized response, e.g. missing or invalid service key
           description: "Missing or invalid service key"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':                  # user not found response
           description: "User not found"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '502':                    # upstream service error response, e.g. source microservice unavailable or returned an error
           description: "Source microservice unavailable or returned an error"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
 
 components:
   securitySchemes:  # service-to-service authentication
@@ -269,15 +247,3 @@ components:
           type: "string"
           description: "Description of the current weather conditions."
           example: "Sunny day"
-
-    # ERROR
-    # body of every error response (401, 404, 502)
-    Error:
-      type: "object"
-      required:
-        - "message"
-      properties:
-        message:
-          type: "string"
-          description: "Error message explaining what went wrong."
-          example: "User not found"
