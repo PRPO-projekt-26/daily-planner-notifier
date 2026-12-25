@@ -1,19 +1,283 @@
-openapi: 3.0.3
+
+openapi: "3.0.3"
 info:
-  title: "Notifier API"
+  title: "Daily Planner Notifier API"
+  description: "Generates daily summaries and emails them to users."
   version: "1.0.0"
-servers:
-  - url: "http://localhost:8080/api/v1"
 
 tags:
-  - name: "Notifier"
-    description: "Notifier management"
-  
+  - name: "Summaries"
+    description: "Daily summary preview and delivery"
+
+
+
+# Service-to-service authentication: the notifier sends a shared secret
+# in the X-Service-Key header, and the planner compares it with its own.
+# Required because the scheduled job runs without a signed-in user.
+# Anyone with this key can read any user's data exposed by the internal
+# endpoints. It's stored in the SERVICE_KEY environment variable and should
+# never be committed or exposed to the frontend!!
+security:
+  - serviceKey: []
+
+
+
+
 paths:
-  /notifier/ping:
-    get:
-      summary: "Temporary placeholder"
-      operationId: ping
+
+  /api/v1/users/{userId}/summary:
+    # PREVIEW OF THE DAILY SUMMARY
+    # only returns the summary, no email is sent
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+      - $ref: '#/components/parameters/Date'
+    get:          # it serves only as preview of what the email would contain, no email is sent!.. for testing purposes
+      tags:
+        - "Summaries"
+      summary: "Creates a daily summary without sending it"
+      description: "Generates a daily summary for the given user and date, but does not send it. Returns the summary in the response."
+      operationId: "getDailySummary"
       responses:
-        '200':
-          description: OK
+        '200':                              # successful response
+          description: "Generated summary"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailySummary'
+        '401':                               # unauthorized response, e.g. missing or invalid service key
+          description: "Missing or invalid service key"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':                                # user not found response
+          description: "User not found"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':                              # upstream service error response, e.g. source microservice unavailable or returned an error
+          description: "Source microservice unavailable or returned an error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+
+
+  /api/v1/users/{userId}/summary/send:
+    # SEND THE DAILY SUMMARY NOW (via specified email address for the user)
+    # manual trigger of the same thing the scheduler does every morning (so that we can test it without waiting for the scheduler)
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+      - $ref: '#/components/parameters/Date'
+    post:
+      tags:
+        - "Summaries"
+      summary: "Generate and email the summary now"
+      description: "Generates a daily summary for the given user and date, and emails it."
+      operationId: "sendDailySummary"
+      responses:
+        '202':                    # successful response, accepted for delivery
+          description: "Summary accepted for delivery"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailySummary'
+        '401':                    # unauthorized response, e.g. missing or invalid service key
+          description: "Missing or invalid service key"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':                  # user not found response
+          description: "User not found"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':                    # upstream service error response, e.g. source microservice unavailable or returned an error
+          description: "Source microservice unavailable or returned an error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:  # service-to-service authentication
+    serviceKey:
+      type: "apiKey"
+      in: "header"
+      name: "X-Service-Key"
+
+  parameters:   # we define the parameters here so we can reference them in multiple endpoints!
+    UserId:
+      name: "userId"
+      in: path
+      required: true
+      description: "User ID (Google sub)."
+      schema:
+        type: "string"
+        example: "110169484474386276334"
+    Date:               # it's not required, but it can be used to generate a summary for a specific date. If not provided, defaults to today (Europe/Ljubljana).
+      name: "date"
+      in: query
+      required: false
+      description: "Date of the summary. Defaults to today (Europe/Ljubljana)."
+      schema:
+        type: "string"
+        format: date
+        example: "2026-05-21"
+
+  schemas:
+
+    # DAILY SUMMARY
+    # what the email is built from. The notifier does not store it,
+    # it is assembled on every request from the planner's DailyOverview
+    DailySummary:
+      type: "object"
+      required:
+        - "userId"
+        - "date"
+        - "schedule"
+        - "topReminders"  # 3 top reminders, as returned by the planner
+      properties:
+        userId:
+          type: "string"
+          description: "User ID (Google sub)."
+          example: "110169484474386276334"
+        date:
+          type: "string"
+          format: "date"
+          description: "The day the summary is for."
+          example: "2026-05-21"
+        schedule:
+          type: "array"
+          description: "Events of that day. Empty array if there are none."
+          items:
+            $ref: '#/components/schemas/ScheduleEvent'
+        topReminders:
+          type: "array"
+          description: "At most three reminders, as returned by the planner."
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Reminder'
+        weather:
+          # not in the required list: the email can be sent without weather
+          $ref: '#/components/schemas/Weather'
+
+    # SCHEDULE EVENT
+    # same structure as ScheduleEvent in the planner API
+    # it defines blueprint for one single event in the schedule, which is part of the daily summary
+    # it gets used in the DailySummary as list of events for the day under the schedule field
+    ScheduleEvent:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          description: "Unique identifier of the event"
+          example: "event123"
+        title:
+          type: "string"
+          description: "Title of the event"
+          example: "Lecture"
+        description:
+          type: "string"
+          description: "Description of the event"
+          example: "PRPO"
+        startTime:
+          type: "string"
+          format: "date-time"
+          description: "Start time of the event"
+          example: "2026-05-21T09:00:00+02:00"
+        endTime:
+          type: "string"
+          format: "date-time"
+          description: "End time of the event"
+          example: "2026-05-21T11:00:00+02:00"
+        source:
+          type: "string"
+          description: "Origin of the event"
+          enum:
+            - "GOOGLE_CALENDAR"
+            - "IMPORTED_SCHEDULE"
+          example: "GOOGLE_CALENDAR"
+
+    # REMINDER
+    # like Reminder in the planner API, but without sentAt,
+    # which is only used for push notifications
+    Reminder:
+      type: "object"
+      required:
+        - "id"
+        - "content"
+        - "dueAt"
+      properties:
+        id:
+          type: "string"
+          description: "Unique identifier of the reminder"
+          example: "rem123"
+        content:
+          type: "string"
+          description: "Content of the reminder"
+          example: "Class scheduled"
+        dueAt:
+          type: "string"
+          format: "date-time"
+          description: "When the reminder is due"
+          example: "2026-05-21T16:30:00+02:00"
+
+    # WEATHER
+    # same fields as WeatherResponse in the planner API, temperatures in Celsius
+    Weather:
+      type: "object"
+      required:
+        - "city"
+        - "currentTemperature"
+        - "maximumTemperature"
+        - "minimumTemperature"
+        - "precipitation"
+        - "cloudCover"
+      properties:
+        city:
+          type: "string"
+          example: "Radovljica"
+        currentTemperature:
+          type: "number"
+          format: "double"
+          description: "Current temperature in Celsius"
+          example: 20.5
+        maximumTemperature:
+          type: "number"
+          format: "double"
+          description: "Maximum temperature in Celsius"
+          example: 26.8
+        minimumTemperature:
+          type: "number"
+          format: "double"
+          description: "Minimum temperature in Celsius"
+          example: 12.2
+        precipitation:
+          type: "string"
+          description: "The rain forecast"
+          example: "There will be rain in the afternoon"
+        cloudCover:
+          type: "string"
+          description: "Cloud cover forecast"
+          example: "Clear sky"
+        description:
+          type: "string"
+          description: "Description of the current weather conditions."
+          example: "Sunny day"
+
+    # ERROR
+    # body of every error response (401, 404, 502)
+    Error:
+      type: "object"
+      required:
+        - "message"
+      properties:
+        message:
+          type: "string"
+          description: "Error message explaining what went wrong."
+          example: "User not found"
