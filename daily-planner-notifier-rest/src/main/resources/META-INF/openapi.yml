@@ -2,7 +2,7 @@ openapi: "3.0.3"
 info:
   title: "Daily Planner Notifier API"
   description: "Generates daily summary for each user and emails them."
-  version: "1.0.0"
+  version: "1.0.1"
 servers:
   - url: "http://localhost:8081/api/v1" # need's diffrent port than planner, when running simultaneously on localhost
     
