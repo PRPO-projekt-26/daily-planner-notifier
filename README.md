@@ -1,8 +1,8 @@
 # daily-planner-notifier
-Notification microservice for Daily Planner: generates and emails daily planner summaries (schedule, events, reminders, weather) via RabbitMQ and OpenAPI.
+Notification microservice for Daily Planner: generates and emails daily planner summaries (schedule, events, reminders, weather) using Quarkus Scheduler and OpenAPI.
 
 ## About this repository
-`daily-planner-notifier` is responsible for preparing and delivering daily student summaries (schedule, calendar events, earliest reminders, and weather) via email. It is designed to react to RabbitMQ events and/or scheduled triggers, while exposing a minimal REST contract and health checks.
+`daily-planner-notifier` is responsible for preparing and delivering daily student summaries (schedule, calendar events, earliest reminders, and weather) via email. It is designed to run on scheduled triggers managed by Quarkus Scheduler, while exposing a minimal REST contract and health checks.
 
 ## Requirements
 - Java 25 or newer

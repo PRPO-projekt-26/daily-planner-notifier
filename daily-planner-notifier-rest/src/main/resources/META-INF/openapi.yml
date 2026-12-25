@@ -12,7 +12,7 @@ tags:
 paths:
   /notifier/ping:
     get:
-      summary: Skeleton endpoint placeholder
+      summary: "Temporary placeholder"
       operationId: ping
       responses:
         '200':
