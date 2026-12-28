@@ -1,7 +1,7 @@
 # ADR-001: Java, Quarkus, and Maven as Backend Stack
 
-**Status:** Accepted
-
+- **Status:** Accepted
+- **Date:** 2026-12-22
 ## Context
 We are building the **Notifier** service in Java to execute scheduled background jobs (using Quarkus Scheduler) and send notifications via email.
 

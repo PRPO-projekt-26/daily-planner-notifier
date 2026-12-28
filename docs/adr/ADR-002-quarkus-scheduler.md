@@ -1,8 +1,8 @@
 
 # ADR-002: Quarkus Scheduler for Automated Daily Summaries
 
-**Status:** Accepted
-
+- **Status:** Accepted
+- **Date:** 2026-12-25
 ## Context
 The **Notifier** microservice needs to automatically generate and email daily planner summaries to all users every morning (07:00 `Europe/Ljubljana`), without requiring manual HTTP triggers. We need a reliable way to schedule this recurring background job while keeping local development, automated testing, and deployment simple.
 
