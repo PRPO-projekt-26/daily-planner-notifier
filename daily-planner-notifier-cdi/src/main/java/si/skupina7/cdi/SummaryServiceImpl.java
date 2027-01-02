@@ -49,7 +49,7 @@ public class SummaryServiceImpl implements SummaryService {
             return plannerClient.getDailyOverview(userId, date);
         } catch (WebApplicationException e) {
             if (e.getResponse().getStatus() == 404) {
-                throw new UserNotFoundException("User " + userId + " not found");
+                throw new UserNotFoundException(userId);
             }
             throw new UpstreamServiceException(
                     "Planner service returned HTTP " + e.getResponse().getStatus(), e);

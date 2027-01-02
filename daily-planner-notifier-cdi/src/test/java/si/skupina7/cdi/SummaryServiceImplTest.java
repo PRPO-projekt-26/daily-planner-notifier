@@ -278,7 +278,7 @@ public class SummaryServiceImplTest {
                 () -> service.generateAndSendSummary(USER, DATE));
 
         assertEquals("Failed to reach daily-planner service", e.getMessage());
-        assertEquals("User with ID user-1 not found.", e.getCause().getMessage());
+        assertEquals("User not found: user-1", e.getCause().getMessage());
         verifyNoInteractions(mailer);
     }
 
