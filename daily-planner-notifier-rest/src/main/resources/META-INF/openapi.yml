@@ -27,7 +27,7 @@ security:
 
 paths:
 
-  /api/v1/users/{userId}/summary:
+  /users/{userId}/summary:
     # PREVIEW OF THE DAILY SUMMARY
     # only returns the summary, no email is sent
     parameters:
@@ -55,7 +55,7 @@ paths:
 
 
 
-  /api/v1/users/{userId}/summary/send:
+  /users/{userId}/summary/send:
     # SEND THE DAILY SUMMARY NOW (via specified email address for the user)
     # manual trigger of the same thing the scheduler does every morning (so that we can test it without waiting for the scheduler)
     parameters:

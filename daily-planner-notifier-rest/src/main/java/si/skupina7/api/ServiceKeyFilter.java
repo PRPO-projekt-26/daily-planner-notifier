@@ -26,7 +26,7 @@ public class ServiceKeyFilter implements ContainerRequestFilter {
     @Override
     public void filter(ContainerRequestContext ctx) {
         // Skip non-API paths like /q/health or Swagger UI
-        if (!ctx.getUriInfo().getPath().startsWith("/api/v1/")) {
+        if (!ctx.getUriInfo().getPath().startsWith("/users")) {
             return;
         }
 
